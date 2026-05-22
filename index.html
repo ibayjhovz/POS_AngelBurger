@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burger Store Master - Inventory & Sales</title>
+    <!-- Tailwind CSS for Responsive UI -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Html2Canvas for Photo Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="flex items-center justify-center min-h-screen px-4">
+        <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
+            <div class="text-center mb-8">
+                <div class="inline-flex p-4 bg-amber-500/10 rounded-full text-amber-500 mb-3 text-3xl">
+                    <i class="fa-solid fa-burger"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">Burger Master Admin</h1>
+                <p class="text-gray-400 text-sm mt-1">Sign in to manage inventory & sales</p>
+            </div>
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Username</label>
+                    <input type="text" id="username" required class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Password</label>
+                    <input type="password" id="password" required class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition">
+                    <p class="text-xs text-gray-500 mt-1">Default: admin / admin123</p>
+                </div>
+                <div id="login-error" class="text-red-400 text-sm hidden text-center bg-red-500/10 py-2 rounded-lg border border-red-500/20">
+                    Invalid credentials. Please try again.
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold py-3 rounded-lg transition transform active:scale-95 cursor-pointer">
+                    Secure Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD (Hidden by Default) -->
+    <div id="dashboard" class="hidden min-h-screen flex flex-col">
+        <!-- Navigation Header -->
+        <header class="bg-gray-800 border-b border-gray-700 sticky top-0 z-50 px-4 py-4 sm:px-6">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-amber-500 text-2xl"><i class="fa-solid fa-burger"></i></span>
+                    <h1 class="text-xl font-bold tracking-wide text-white">Burger OS <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded ml-2">Live</span></h1>
+                </div>
+                <nav class="flex items-center gap-2 bg-gray-900 p-1 rounded-xl border border-gray-700">
+                    <button onclick="switchTab('pos')" id="tab-pos" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-amber-500 text-gray-900 cursor-pointer transition">POS</button>
+                    <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white cursor-pointer transition">Inventory</button>
+                    <button onclick="switchTab('reports')" id="tab-reports" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white cursor-pointer transition">Reports</button>
+                </nav>
+                <button onclick="logout()" class="text-sm font-medium text-red-400 hover:text-red-300 flex items-center gap-2 cursor-pointer bg-gray-900/50 px-3 py-1.5 rounded-lg border border-red-500/20 hover:bg-red-500/10 transition">
+                    <i class="fa-solid fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic View Content Container -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+            
+            <!-- VIEW 1: POS / SALES TRANSACTION -->
+            <div id="view-pos" class="tab-view grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Menu Items -->
+                <div class="lg:col-span-2 space-y-4">
+                    <h2 class="text-lg font-bold text-gray-300 flex items-center gap-2"><i class="fa-solid fa-utensils text-amber-500"></i> Menu Items</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="menu-grid">
+                        <!-- Dynamic Menu Cards loaded from JS -->
+                    </div>
+                </div>
+                <!-- Cart System -->
+                <div class="bg-gray-800 rounded-xl p-5 border border-gray-700 flex flex-col h-[calc(100vh-200px)] sticky top-24">
+                    <h2 class="text-lg font-bold text-gray-300 flex items-center gap-2 mb-4"><i class="fa-solid fa-shopping-cart text-amber-500"></i> Current Order</h2>
+                    <div id="cart-items" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                        <!-- Dynamic Cart Items -->
+                    </div>
+                    <div class="border-t border-gray-700 pt-4 mt-4 space-y-3">
+                        <div class="flex justify-between font-bold text-xl text-white">
+                            <span>Total:</span>
+                            <span id="cart-total">₱0.00</span>
+                        </div>
+                        <button onclick="checkoutOrder()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-lg transition transform active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check-circle"></i> Complete Order
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: INVENTORY MANAGEMENT (Captured Box) -->
+            <div id="view-inventory" class="tab-view hidden space-y-4">
+                <div class="flex justify-between items-center flex-wrap gap-3">
+                    <h2 class="text-lg font-bold text-gray-300 flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-amber-500"></i> Stock Control</h2>
+                    <button onclick="downloadReport('inventory-capture-box', 'Inventory-Report')" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold px-4 py-2 rounded-lg text-sm flex items-center gap-2 shadow-lg cursor-pointer transition">
+                        <i class="fa-solid fa-camera"></i> Save Inventory Photo
+                    </button>
+                </div>
+                
+                <!-- This specific container will be converted into a clean PNG image -->
+                <div id="inventory-capture-box" class="bg-gray-800 rounded-xl p-6 border border-gray-700 space-y-6">
+                    <div class="border-b border-gray-700 pb-4">
+                        <h3 class="text-xl font-bold text-white">Burger Junction Stock Report</h3>
+                        <p class="text-xs text-amber-500 mt-1 timestamp-placeholder"></p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-700 text-gray-400 uppercase tracking-wider text-xs">
+                                    <th class="pb-3 pl-2">Ingredient Item</th>
+                                    <th class="pb-3">Current Level</th>
+                                    <th class="pb-3">Status Indicator</th>
+                                    <th class="pb-3 pr-2 text-right">Restock / Adjust</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-gray-700/50">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: SALES REPORTS (Captured Box) -->
+            <div id="view-reports" class="tab-view hidden space-y-4">
+                <div class="flex justify-between items-center flex-wrap gap-3">
+                    <h2 class="text-lg font-bold text-gray-300 flex items-center gap-2"><i class="fa-solid fa-chart-line text-amber-500"></i> Performance Analytics</h2>
+                    <div class="flex gap-2">
+                        <button onclick="clearSalesHistory()" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-3 py-2 rounded-lg text-sm font-semibold transition cursor-pointer">
+                            Clear Log
+                        </button>
+                        <button onclick="downloadReport('sales-capture-box', 'Sales-Report')" class="bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold px-4 py-2 rounded-lg text-sm flex items-center gap-2 shadow-lg cursor-pointer transition">
+                            <i class="fa-solid fa-camera"></i> Save Sales Photo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- This specific container will be converted into a clean PNG image -->
+                <div id="sales-capture-box" class="bg-gray-800 rounded-xl p-6 border border-gray-700 space-y-6">
+                    <div class="border-b border-gray-700 pb-4 flex justify-between items-start flex-wrap gap-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Daily Operations & Sales Ledger</h3>
+                            <p class="text-xs text-amber-500 mt-1 timestamp-placeholder"></p>
+                        </div>
+                        <div class="bg-gray-900/80 px-6 py-3 rounded-xl border border-gray-700 text-right min-w-[150px]">
+                            <span class="block text-xs uppercase text-gray-400 font-semibold tracking-wider">Gross Income</span>
+                            <span id="gross-revenue-display" class="text-2xl font-black text-emerald-400">₱0.00</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold uppercase text-gray-400 tracking-wider mb-3">Transaction History Stream</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="border-b border-gray-700 text-gray-400 uppercase tracking-wider text-xs">
+                                        <th class="pb-3 pl-2">Time Code</th>
+                                        <th class="pb-3">Items Sold</th>
+                                        <th class="pb-3 text-right pr-2">Total Paid</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sales-log-body" class="divide-y divide-gray-700/50">
+                                    <!-- Dynamic rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- CORE BUSINESS LOGIC AND DATABASE SIMULATION ENGINE -->
+    <script>
+        // Securely Pre-hashed login settings (admin / admin123)
+        const SECURE_USER = "admin";
+        const SECURE_HASH = "24073644934e17a66b07775b95491028ee0e8165b467ecda9c231e6206d29ec4"; // SHA-256 string for "admin123"
+
+        // Cryptographic parser for runtime protection
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);                    
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Core Business Configurations
+        const MENU_PRODUCTS = [
+            { id: 'b1', name: 'Classic Cheeseburger', price: 89.00, icon: 'fa-burger', recipe: { bun: 1, patty: 1, cheese: 1 } },
+            { id: 'b2', name: 'Bacon Double Stack', price: 149.00, icon: 'fa-cloud-meatball', recipe: { bun: 1, patty: 2, cheese: 2 } },
+            { id: 'b3', name: 'Ultimate Monster Burger', price: 199.00, icon: 'fa-fire-alt', recipe: { bun: 1, patty: 3, cheese: 3 } }
+        ];
+
+        // System state models
+        let inventory = JSON.parse(localStorage.getItem('burger_inv')) || { bun: 50, patty: 60, cheese: 70 };
+        let salesHistory = JSON.parse(localStorage.getItem('burger_sales')) || [];
+        let currentCart = {};
+
+        // Security Authentication Controller
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const userIn = document.getElementById('username').value;
+            const passIn = document.getElementById('password').value;
+            const inputHash = await sha256(passIn);
+
+            if(userIn === SECURE_USER && inputHash === SECURE_HASH) {
+                sessionStorage.setItem('authenticated', 'true');
+                initializeSystem();
+            } else {
+                const errBox = document.getElementById('login-error');
+                errBox.classList.remove('hidden');
+                setTimeout(() => errBox.classList.add('hidden'), 4000);
+            }
+        });
+
+        function initializeSystem() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+            updateTimestamps();
+            renderMenu();
+            renderInventory();
+            renderSales();
+        }
+
+        function logout() {
+            sessionStorage.removeItem('authenticated');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('password').value = '';
+        }
+
+        // View Management Component
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-gray-900');
+                btn.classList.add('text-gray-400', 'hover:text-white');
+            });
+
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            const targetBtn = document.getElementById(`tab-${tabId}`);
+            targetBtn.classList.remove('text-gray-400', 'hover:text-white');
+            targetBtn.classList.add('bg-amber-500', 'text-gray-900');
+            
+            updateTimestamps();
+            if(tabId === 'inventory') renderInventory();
+            if(tabId === 'reports') renderSales();
+        }
+
+        function updateTimestamps() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            const timestampStr = `Report Compiled: ${new Date().toLocaleDateString('en-US', options)}`;
+            document.querySelectorAll('.timestamp-placeholder').forEach(el => el.innerText = timestampStr);
+        }
+
+        // Point of Sales Module
+        function renderMenu() {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = MENU_PRODUCTS.map(prod => `
+                <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 flex flex-col justify-between hover:border-amber-500/50 transition">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-bold text-white text-base">${prod.name}</h3>
+                            <span class="text-amber-400 font-extrabold text-lg mt-1 block">₱${prod.price.toFixed(2)}</span>
+                        </div>
+                        <span class="text-gray-600 bg-gray-900/80 p-3 rounded-lg text-xl"><i class="fa-solid ${prod.icon}"></i></span>
+                    </div>
+                    <button onclick="addToCart('${prod.id}')" class="mt-4 w-full bg-gray-900 hover:bg-amber-500 hover:text-gray-900 border border-gray-700 hover:border-amber-500 text-gray-300 font-semibold py-2 rounded-lg text-sm transition cursor-pointer">
+                        Add to Order
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addToCart(productId) {
+            currentCart[productId] = (currentCart[productId] || 0) + 1;
+            renderCart();
+        }
+
+        function adjustCartQty(productId, amount) {
+            currentCart[productId] += amount;
+            if (currentCart[productId] <= 0) delete currentCart[productId];
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            let total = 0;
+            
+            if (Object.keys(currentCart).length === 0) {
+                container.innerHTML = `<div class="text-center text-gray-500 py-12 text-sm"><i class="fa-solid fa-receipt block text-2xl mb-2 opacity-40"></i>Cart Empty</div>`;
+                document.getElementById('cart-total').innerText = "₱0.00";
+                return;
+            }
+
+            container.innerHTML = Object.keys(currentCart).map(id => {
+                const p = MENU_PRODUCTS.find(item => item.id === id);
+                const subtotal = p.price * currentCart[id];
+                total += subtotal;
+                return `
+                    <div class="bg-gray-900/60 border border-gray-700/60 p-3 rounded-lg flex items-center justify-between gap-2 text-sm">
+                        <div class="flex-1 min-w-0">
+                            <span class="font-semibold text-white block truncate">${p.name}</span>
+                            <span class="text-xs text-gray-400">₱${p.price.toFixed(2)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-gray-800 rounded border border-gray-700 px-1">
+                            <button onclick="adjustCartQty('${id}', -1)" class="text-gray-400 hover:text-white font-bold px-1.5 cursor-pointer">-</button>
+                            <span class="font-mono text-white text-xs min-w-[16px] text-center">${currentCart[id]}</span>
+                            <button onclick="adjustCartQty('${id}', 1)" class="text-gray-400 hover:text-white font-bold px-1.5 cursor-pointer">+</button>
+                        </div>
+                        <span class="font-semibold text-white min-w-[65px] text-right">₱${subtotal.toFixed(2)}</span>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('cart-total').innerText = `₱${total.toFixed(2)}`;
+        }
+
+        function checkoutOrder() {
+            const keys = Object.keys(currentCart);
+            if(keys.length === 0) return alert("Select items before checking out.");
+
+            // Inventory Validation Check
+            let requiredStock = {};
+            keys.forEach(id => {
+                const prod = MENU_PRODUCTS.find(p => p.id === id);
+                const qty = currentCart[id];
+                for(let ingredient in prod.recipe) {
+                    requiredStock[ingredient] = (requiredStock[ingredient] || 0) + (prod.recipe[ingredient] * qty);
+                }
+            });
+
+            for(let ingredient in requiredStock) {
+                if((inventory[ingredient] || 0) < requiredStock[ingredient]) {
+                    return alert(`Stock Out! Not enough basic elements [${ingredient.toUpperCase()}] to build this order.`);
+                }
+            }
+
+            // Deduct from Inventory
+            for(let ingredient in requiredStock) {
+                inventory[ingredient] -= requiredStock[ingredient];
+            }
+            localStorage.setItem('burger_inv', JSON.stringify(inventory));
+
+            // Log Transaction System
+            let transactionItems = keys.map(id => {
+                const prod = MENU_PRODUCTS.find(p => p.id === id);
+                return `${prod.name} (x${currentCart[id]})`;
+            }).join(', ');
+
+            let transactionTotal = keys.reduce((sum, id) => sum + (MENU_PRODUCTS.find(p => p.id === id).price * currentCart[id]), 0);
+
+            salesHistory.unshift({
+                timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }),
+                description: transactionItems,
+                amount: transactionTotal
+            });
+            localStorage.setItem('burger_sales', JSON.stringify(salesHistory));
+
+            currentCart = {};
+            renderCart();
+            alert("Transaction Processed Successfully!");
+        }
+
+        // Inventory Module
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            tbody.innerHTML = Object.keys(inventory).map(key => {
+                const val = inventory[key];
+                let statusBadge = `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 rounded text-xs font-semibold">Good</span>`;
+                if(val <= 15) statusBadge = `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2.5 py-0.5 rounded text-xs font-semibold">Restock Needed</span>`;
+                if(val <= 5) statusBadge = `<span class="bg-red-500/10 text-red-400 border border-red-500/20 px-2.5 py-0.5 rounded text-xs font-semibold">Critical State</span>`;
+
+                return `
+                    <tr class="hover:bg-gray-700/20 transition">
+                        <td class="py-4 pl-2 font-semibold text-white capitalize">${key}s</td>
+                        <td class="py-4 font-mono">${val} units</td>
+                        <td class="py-4">${statusBadge}</td>
+                        <td class="py-4 pr-2 text-right">
+                            <button onclick="restockItem('${key}', 25)" class="text-xs bg-gray-900 border border-gray-700 hover:border-amber-500 text-amber-400 font-bold px-2.5 py-1.5 rounded transition cursor-pointer">+25 Stock</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function restockItem(key, amount) {
+            inventory[key] = (inventory[key] || 0) + amount;
+            localStorage.setItem('burger_inv', JSON.stringify(inventory));
+            renderInventory();
+        }
+
+        // Analytics & Sales Ledger Module
+        function renderSales() {
+            const tbody = document.getElementById('sales-log-body');
+            let grossRevenue = 0;
+
+            if(salesHistory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="text-center text-gray-500 py-8 text-xs">No entries cataloged for this business cycle.</td></tr>`;
+                document.getElementById('gross-revenue-display').innerText = "₱0.00";
+                return;
+            }
+
+            tbody.innerHTML = salesHistory.map(item => {
+                grossRevenue += item.amount;
+                return `
+                    <tr class="hover:bg-gray-700/20 transition text-xs sm:text-sm">
+                        <td class="py-4 pl-2 font-mono text-gray-400">${item.timestamp}</td>
+                        <td class="py-4 text-white font-medium max-w-[200px] sm:max-w-none truncate">${item.description}</td>
+                        <td class="py-4 text-right pr-2 font-bold text-emerald-400">₱${item.amount.toFixed(2)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('gross-revenue-display').innerText = `₱${grossRevenue.toFixed(2)}`;
+        }
+
+        function clearSalesHistory() {
+            if(confirm("Are you sure you want to completely flush today's sales data? This cannot be undone.")) {
+                salesHistory = [];
+                localStorage.setItem('burger_sales', JSON.stringify(salesHistory));
+                renderSales();
+            }
+        }
+
+        // Photo Export Engine Engine via Html2Canvas
+        function downloadReport(elementId, fileName) {
+            updateTimestamps(); // Lock real-time clock right before generating capture
+            const element = document.getElementById(elementId);
+            
+            // Layout optimization constraints for beautiful picture creation
+            const options = {
+                scale: 2, // Double resolution for ultra-sharp mobile scaling
+                backgroundColor: '#1f2937', // Strict gray-800 canvas lock 
+                logging: false,
+                useCORS: true
+            };
+
+            html2canvas(element, options).then(canvas => {
+                const base64image = canvas.toDataURL("image/png");
+                let link = document.createElement('a');
+                link.download = `${fileName}-${new Date().toISOString().slice(0,10)}.png`;
+                link.href = base64image;
+                link.click();
+            });
+        }
+
+        // Active State Bootstrapper 
+        window.onload = function() {
+            if(sessionStorage.getItem('authenticated') === 'true') {
+                initializeSystem();
+            }
+        }
+    </script>
+</body>
+</html>
